@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Generator — Revnik9z</title>
+<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px}main{max-width:520px;width:100%;text-align:center}h1{margin-bottom:4px}.sub{color:#9da7b3}input{width:100%;box-sizing:border-box;background:#161b22;border:1px solid #30363d;color:#e6edf3;border-radius:8px;padding:12px;font-size:16px;margin:12px 0}button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:16px;margin:6px;cursor:pointer}button.secondary{background:#21262d;color:#e6edf3}#qrWrap{background:#fff;border-radius:12px;padding:16px;display:inline-block;margin:20px 0;min-height:200px;min-width:200px}#qrWrap img{display:block;width:200px;height:200px}#msg{color:#9da7b3;min-height:20px}a{color:#58a6ff;text-decoration:none}footer{margin-top:32px;color:#9da7b3;font-size:14px}</style>
+</head><body><main>
+<h1>📱 QR Generator</h1><p class="sub">Digite um texto ou link e gere um QR Code.</p>
+<input id="text" type="text" placeholder="https://exemplo.com ou qualquer texto…" value="https://github.com/Revnik9z" onkeydown="if(event.key==='Enter')generate()">
+<div><button onclick="generate()">Gerar QR Code</button><button class="secondary" onclick="downloadQR()">Baixar imagem</button></div>
+<div id="qrWrap"><img id="qr" alt="QR Code gerado"></div>
+<p id="msg"></p>
+</main><footer><a href="https://github.com/Revnik9z">Revnik9z</a></footer>
+<script>
+let lastUrl='';
+function generate(){
+ const v=document.getElementById('text').value.trim();
+ if(!v){document.getElementById('msg').textContent='Digite um texto ou link primeiro.';return}
+ lastUrl='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(v);
+ document.getElementById('qr').src=lastUrl;
+ document.getElementById('msg').textContent='QR Code gerado para: '+v;
+}
+async function downloadQR(){
+ if(!lastUrl){generate()}
+ try{const r=await fetch(lastUrl);const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qrcode.png';a.click();document.getElementById('msg').textContent='Imagem baixada! ✅'}
+ catch(e){window.open(lastUrl,'_blank')}
+}
+generate();
+</script></body></html>
