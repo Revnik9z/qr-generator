@@ -1,8 +1,16 @@
+<div align="center">
+
 # QR Code Generator
 
 Turn any text or link into a QR code in seconds — pick a size, error correction level and color, then download it as a PNG.
 
-🔗 **Live demo:** https://revnik9z.github.io/qr-generator/
+[![Live Demo](https://img.shields.io/badge/Live_Demo-revnik9z.github.io-181717?style=flat-square)](https://revnik9z.github.io/qr-generator/)
+[![GitHub](https://img.shields.io/badge/GitHub-Revnik9z-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Revnik9z/qr-generator)
+[![Instagram](https://img.shields.io/badge/Instagram-diones._santos-E4405F?style=flat-square&logo=instagram&logoColor=white)](https://instagram.com/diones._santos)
+
+</div>
+
+---
 
 ## Features
 
@@ -28,8 +36,11 @@ Turn any text or link into a QR code in seconds — pick a size, error correctio
 - HTML
 - CSS
 - JavaScript
-- [goQR.me API](https://goqr.me/api/) (`api.qrserver.com`) for QR code generation — no build step, no dependencies
+- [goQR.me API](https://goqr.me) (`api.qrserver.com`) for QR code generation — no build step, no dependencies
+
+---
 
 ## Author
 
-Diones · Revnik9z — https://github.com/Revnik9z
+
+**Diones · Revnik9z · Brazil** — [Instagram](https://instagram.com/diones._santos) · [GitHub](https://github.com/Revnik9z)
