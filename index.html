@@ -1,27 +1,383 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QR Generator — Revnik9z</title>
-<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px}main{max-width:520px;width:100%;text-align:center}h1{margin-bottom:4px}.sub{color:#9da7b3}input{width:100%;box-sizing:border-box;background:#161b22;border:1px solid #30363d;color:#e6edf3;border-radius:8px;padding:12px;font-size:16px;margin:12px 0}button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:16px;margin:6px;cursor:pointer}button.secondary{background:#21262d;color:#e6edf3}#qrWrap{background:#fff;border-radius:12px;padding:16px;display:inline-block;margin:20px 0;min-height:200px;min-width:200px}#qrWrap img{display:block;width:200px;height:200px}#msg{color:#9da7b3;min-height:20px}a{color:#58a6ff;text-decoration:none}footer{margin-top:32px;color:#9da7b3;font-size:14px}</style>
-</head><body><main>
-<h1>📱 QR Generator</h1><p class="sub">Digite um texto ou link e gere um QR Code.</p>
-<input id="text" type="text" placeholder="https://exemplo.com ou qualquer texto…" value="https://github.com/Revnik9z" onkeydown="if(event.key==='Enter')generate()">
-<div><button onclick="generate()">Gerar QR Code</button><button class="secondary" onclick="downloadQR()">Baixar imagem</button></div>
-<div id="qrWrap"><img id="qr" alt="QR Code gerado"></div>
-<p id="msg"></p>
-</main><footer><a href="https://github.com/Revnik9z">Revnik9z</a></footer>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Code Generator — Revnik9z</title>
+<meta name="description" content="Generate QR codes for any text or link. Choose size, error correction level and color, then download as PNG.">
+<style>
+  :root{
+    --bg:#0f0f1a; --surface:#171728; --surface-2:#1e1e33; --border:#2a2a45;
+    --text:#f1f1f8; --muted:#9a9ab5; --accent:#8b5cf6; --accent-2:#a78bfa;
+    --accent-hover:#7c3aed; --radius:16px;
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; line-height:1.55;
+  }
+  header{
+    background:linear-gradient(135deg,#7c3aed 0%,#8b5cf6 45%,#6d28d9 100%);
+    padding:2.6rem 1.25rem 2.2rem; text-align:center;
+  }
+  header h1{font-size:clamp(1.7rem,5vw,2.5rem);font-weight:800;letter-spacing:-.5px}
+  header p{color:#e9e4ff;opacity:.92;max-width:560px;margin:.5rem auto 0;font-size:1.02rem}
+  main{max-width:960px;margin:0 auto;padding:2rem 1.25rem 3rem}
+  .grid{display:grid;grid-template-columns:1fr;gap:1.5rem}
+  @media(min-width:820px){.grid{grid-template-columns:1.15fr .85fr}}
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.6rem; box-shadow:var(--shadow);
+  }
+  .card h2{font-size:1.15rem;margin-bottom:1.1rem;display:flex;align-items:center;gap:.5rem}
+  .card h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin:1rem 0 .4rem;text-transform:uppercase;letter-spacing:.06em}
+  label:first-of-type{margin-top:0}
+  input[type=text],input[type=url],textarea{
+    width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);padding:.8rem .9rem;font-size:1rem;font-family:inherit;outline:none;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,.25)}
+  textarea{resize:vertical;min-height:74px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .seg{display:flex;gap:.45rem;flex-wrap:wrap}
+  .seg button{
+    flex:1;min-width:52px;padding:.6rem .4rem;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--muted);font-weight:700;cursor:pointer;font-size:.95rem;
+    transition:all .2s;font-family:inherit;
+  }
+  .seg button:hover{border-color:var(--accent);color:var(--text)}
+  .seg button.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,.45)}
+  .color-row{display:flex;align-items:center;gap:.8rem}
+  input[type=color]{
+    width:52px;height:42px;padding:2px;border:1px solid var(--border);border-radius:10px;
+    background:var(--surface-2);cursor:pointer;
+  }
+  .color-row code{color:var(--accent-2);font-size:.95rem}
+  .swatches{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem}
+  .swatches button{
+    width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;
+    transition:transform .15s,border-color .15s;
+  }
+  .swatches button:hover{transform:scale(1.15)}
+  .swatches button.active{border-color:#fff;transform:scale(1.12)}
+  .btn{
+    width:100%;margin-top:1.4rem;padding:.9rem 1rem;border:none;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;font-size:1.05rem;font-weight:700;
+    font-family:inherit;transition:transform .15s,box-shadow .2s,filter .2s;box-shadow:0 6px 20px rgba(139,92,246,.4);
+  }
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.secondary{background:var(--surface-2);border:1px solid var(--border);box-shadow:none;color:var(--text)}
+  .btn.secondary:hover{border-color:var(--accent)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .preview{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .qr-box{
+    width:100%;min-height:280px;display:flex;align-items:center;justify-content:center;
+    background:#fff;border-radius:14px;padding:1rem;margin-bottom:1rem;
+  }
+  .qr-box img{max-width:100%;height:auto;display:block;border-radius:4px}
+  .qr-placeholder{color:#666;font-size:.95rem;padding:2rem 1rem}
+  .qr-placeholder .icon{font-size:3rem;display:block;margin-bottom:.6rem}
+  .meta{font-size:.9rem;color:var(--muted);word-break:break-all}
+  .meta strong{color:var(--text)}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:.7rem;text-align:center}
+  .recent{list-style:none;margin-top:.4rem;display:flex;flex-direction:column;gap:.6rem}
+  .recent li{
+    display:flex;align-items:center;gap:.8rem;background:var(--surface-2);
+    border:1px solid var(--border);border-radius:12px;padding:.6rem .8rem;cursor:pointer;
+    transition:border-color .2s;
+  }
+  .recent li:hover{border-color:var(--accent)}
+  .recent img{width:44px;height:44px;border-radius:8px;background:#fff;padding:2px;flex-shrink:0}
+  .recent .r-text{flex:1;min-width:0}
+  .recent .r-text span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92rem}
+  .recent .r-text small{color:var(--muted);font-size:.78rem}
+  .recent .r-load{color:var(--accent-2);font-size:.8rem;font-weight:700;white-space:nowrap}
+  .empty{color:var(--muted);font-size:.92rem;text-align:center;padding:.6rem 0}
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
+    background:#1e1e33;border:1px solid var(--accent);color:var(--text);padding:.7rem 1.2rem;
+    border-radius:999px;font-size:.92rem;box-shadow:var(--shadow);opacity:0;transition:all .3s;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 1rem 2rem}
+  footer a{color:var(--accent-2);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <h1>QR Code Generator</h1>
+  <p>Turn any text or link into a QR code in seconds — pick a size, error correction level and color, then download it as a PNG.</p>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>Create your QR code</h2>
+
+      <label for="dataInput">Text or link</label>
+      <textarea id="dataInput" placeholder="https://example.com or any text…">https://github.com/Revnik9z</textarea>
+
+      <div class="row">
+        <div>
+          <label>Size</label>
+          <div class="seg" id="sizeSeg" role="group" aria-label="QR code size">
+            <button type="button" data-size="200">200</button>
+            <button type="button" data-size="300" class="active">300</button>
+            <button type="button" data-size="400">400</button>
+          </div>
+        </div>
+        <div>
+          <label>Error correction</label>
+          <div class="seg" id="eccSeg" role="group" aria-label="Error correction level">
+            <button type="button" data-ecc="L">L</button>
+            <button type="button" data-ecc="M" class="active">M</button>
+            <button type="button" data-ecc="Q">Q</button>
+            <button type="button" data-ecc="H">H</button>
+          </div>
+        </div>
+      </div>
+
+      <label for="colorInput">Foreground color</label>
+      <div class="color-row">
+        <input type="color" id="colorInput" value="#000000">
+        <code id="colorHex">#000000</code>
+      </div>
+      <div class="swatches" id="swatches"></div>
+
+      <button class="btn" id="generateBtn" type="button">Generate QR Code</button>
+      <p class="hint">Tip: higher error correction (Q / H) keeps the code readable even if part of it is damaged or covered by a logo.</p>
+    </section>
+
+    <section class="card preview">
+      <h2>Your QR code</h2>
+      <div class="qr-box" id="qrBox">
+        <div class="qr-placeholder" id="qrPlaceholder">
+          <span class="icon">▦</span>
+          Your QR code will appear here.<br>Enter some text and hit Generate.
+        </div>
+        <img id="qrImg" alt="Generated QR code" style="display:none">
+      </div>
+      <p class="meta" id="qrMeta" style="display:none"></p>
+      <button class="btn secondary" id="downloadBtn" type="button" disabled>⬇ Download PNG</button>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:1.5rem">
+    <h2>Recent QR codes</h2>
+    <ul class="recent" id="recentList"></ul>
+    <p class="empty" id="recentEmpty">No QR codes generated yet in this session.</p>
+  </section>
+</main>
+
+<footer>
+  Built by <a href="https://github.com/Revnik9z" target="_blank" rel="noopener">Diones · Revnik9z</a>
+  · QR codes generated with the <a href="https://goqr.me/api/" target="_blank" rel="noopener">goQR.me API</a>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
 <script>
-let lastUrl='';
-function generate(){
- const v=document.getElementById('text').value.trim();
- if(!v){document.getElementById('msg').textContent='Digite um texto ou link primeiro.';return}
- lastUrl='https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(v);
- document.getElementById('qr').src=lastUrl;
- document.getElementById('msg').textContent='QR Code gerado para: '+v;
-}
-async function downloadQR(){
- if(!lastUrl){generate()}
- try{const r=await fetch(lastUrl);const b=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qrcode.png';a.click();document.getElementById('msg').textContent='Imagem baixada! ✅'}
- catch(e){window.open(lastUrl,'_blank')}
-}
-generate();
-</script></body></html>
+(function () {
+  'use strict';
+
+  var API_BASE = 'https://api.qrserver.com/v1/create-qr-code/';
+  var MAX_RECENT = 3;
+  var PRESET_COLORS = ['#000000', '#8b5cf6', '#2563eb', '#059669', '#dc2626', '#ea580c', '#0f766e', '#be185d'];
+
+  var dataInput = document.getElementById('dataInput');
+  var colorInput = document.getElementById('colorInput');
+  var colorHex = document.getElementById('colorHex');
+  var generateBtn = document.getElementById('generateBtn');
+  var downloadBtn = document.getElementById('downloadBtn');
+  var qrImg = document.getElementById('qrImg');
+  var qrPlaceholder = document.getElementById('qrPlaceholder');
+  var qrMeta = document.getElementById('qrMeta');
+  var recentList = document.getElementById('recentList');
+  var recentEmpty = document.getElementById('recentEmpty');
+  var toast = document.getElementById('toast');
+
+  var selectedSize = 300;
+  var selectedEcc = 'M';
+  var currentUrl = '';
+  var currentData = '';
+  var recent = [];
+  var toastTimer = null;
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+
+  function bindSegment(containerId, attr, onSelect) {
+    var container = document.getElementById(containerId);
+    var buttons = container.querySelectorAll('button');
+    Array.prototype.forEach.call(buttons, function (btn) {
+      btn.addEventListener('click', function () {
+        Array.prototype.forEach.call(buttons, function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        onSelect(btn.getAttribute(attr));
+      });
+    });
+  }
+
+  bindSegment('sizeSeg', 'data-size', function (v) { selectedSize = parseInt(v, 10); });
+  bindSegment('eccSeg', 'data-ecc', function (v) { selectedEcc = v; });
+
+  // Foreground color swatches
+  var swatchesEl = document.getElementById('swatches');
+  PRESET_COLORS.forEach(function (hex) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.background = hex;
+    btn.title = hex;
+    btn.setAttribute('aria-label', 'Use color ' + hex);
+    if (hex === '#000000') btn.classList.add('active');
+    btn.addEventListener('click', function () {
+      colorInput.value = hex;
+      colorHex.textContent = hex;
+      Array.prototype.forEach.call(swatchesEl.children, function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+    swatchesEl.appendChild(btn);
+  });
+
+  colorInput.addEventListener('input', function () {
+    var hex = colorInput.value.toUpperCase();
+    colorHex.textContent = hex;
+    Array.prototype.forEach.call(swatchesEl.children, function (b) {
+      b.classList.toggle('active', b.title.toUpperCase() === hex);
+    });
+  });
+
+  function buildQrUrl(data, size, ecc, color) {
+    var params = new URLSearchParams({
+      data: data,
+      size: size + 'x' + size,
+      ecc: ecc,
+      color: color.replace('#', ''),
+      format: 'png',
+      margin: '10'
+    });
+    return API_BASE + '?' + params.toString();
+  }
+
+  function setSize(size) {
+    selectedSize = size;
+    Array.prototype.forEach.call(document.querySelectorAll('#sizeSeg button'), function (b) {
+      b.classList.toggle('active', parseInt(b.getAttribute('data-size'), 10) === size);
+    });
+  }
+
+  function setEcc(ecc) {
+    selectedEcc = ecc;
+    Array.prototype.forEach.call(document.querySelectorAll('#eccSeg button'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-ecc') === ecc);
+    });
+  }
+
+  function renderRecent() {
+    recentList.innerHTML = '';
+    recentEmpty.style.display = recent.length ? 'none' : 'block';
+    recent.forEach(function (item) {
+      var li = document.createElement('li');
+      var img = document.createElement('img');
+      img.src = item.url;
+      img.alt = 'QR code for ' + item.data;
+      var text = document.createElement('div');
+      text.className = 'r-text';
+      var span = document.createElement('span');
+      span.textContent = item.data;
+      var small = document.createElement('small');
+      small.textContent = item.size + 'px · ECC ' + item.ecc + ' · ' + item.color;
+      text.appendChild(span);
+      text.appendChild(small);
+      var load = document.createElement('span');
+      load.className = 'r-load';
+      load.textContent = 'Load';
+      li.appendChild(img);
+      li.appendChild(text);
+      li.appendChild(load);
+      li.addEventListener('click', function () {
+        dataInput.value = item.data;
+        setSize(item.size);
+        setEcc(item.ecc);
+        colorInput.value = item.color;
+        colorHex.textContent = item.color.toUpperCase();
+        generate();
+      });
+      recentList.appendChild(li);
+    });
+  }
+
+  function addToRecent(item) {
+    recent = recent.filter(function (r) { return r.data !== item.data || r.url !== item.url; });
+    recent.unshift(item);
+    if (recent.length > MAX_RECENT) recent.length = MAX_RECENT;
+    renderRecent();
+  }
+
+  function generate() {
+    var data = dataInput.value.trim();
+    if (!data) {
+      showToast('Enter some text or a link first.');
+      dataInput.focus();
+      return;
+    }
+    var color = colorInput.value;
+    var url = buildQrUrl(data, selectedSize, selectedEcc, color);
+    currentUrl = url;
+    currentData = data;
+
+    qrPlaceholder.style.display = 'none';
+    qrImg.style.display = 'none';
+    qrImg.onload = function () {
+      qrImg.style.display = 'block';
+      qrMeta.style.display = 'block';
+      qrMeta.innerHTML = '';
+      var strong = document.createElement('strong');
+      strong.textContent = data;
+      qrMeta.appendChild(strong);
+      qrMeta.appendChild(document.createTextNode(' — ' + selectedSize + '×' + selectedSize + ' px · ECC ' + selectedEcc + ' · ' + color.toUpperCase()));
+      downloadBtn.disabled = false;
+      addToRecent({ data: data, url: url, size: selectedSize, ecc: selectedEcc, color: color });
+      showToast('QR code generated!');
+    };
+    qrImg.onerror = function () {
+      qrPlaceholder.style.display = 'block';
+      qrPlaceholder.textContent = 'Could not load the QR code. Check your connection and try again.';
+      downloadBtn.disabled = true;
+      showToast('Failed to generate the QR code.');
+    };
+    qrImg.src = url;
+  }
+
+  generateBtn.addEventListener('click', generate);
+  dataInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); generate(); }
+  });
+
+  downloadBtn.addEventListener('click', function () {
+    if (!currentUrl) return;
+    var a = document.createElement('a');
+    a.href = currentUrl;
+    a.download = 'qr-code-' + selectedSize + '.png';
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('Downloading PNG…');
+  });
+
+  renderRecent();
+  generate();
+})();
+</script>
+</body>
+</html>
